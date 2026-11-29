@@ -26,13 +26,6 @@ export default function AnimatedCard({ cardName, partial = false, direction = 'h
       }
     : {};
 
-  // Partial card styles for stacked cards
-  const clipStyle = partial && !isSelected
-    ? isVertical
-      ? { height: '40px' } // vertical stacking, show top only
-      : { width: '40px' } // horizontal stacking, show left only
-    : {};
-
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.8 }}
@@ -40,7 +33,7 @@ export default function AnimatedCard({ cardName, partial = false, direction = 'h
       exit={{ opacity: 0, scale: 0.8 }}
       transition={{ duration: 0.2 }}
       className="bg-white rounded-md shadow-md"
-      style={{ ...cardStyle, ...clipStyle, ...selectedStyle, position: 'relative' }}
+      style={{ ...cardStyle, ...selectedStyle, position: 'relative' }}
     >
       <img
         src={`${process.env.PUBLIC_URL}/cards/${imageName}.svg`}
