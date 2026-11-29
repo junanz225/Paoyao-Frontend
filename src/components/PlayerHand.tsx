@@ -120,8 +120,6 @@ export default function PlayerHand({
         >
           {handCards.map((card, idx) => {
             const selected = selectedIndexes.includes(idx);
-            const isLast = idx === handCards.length - 1;
-            const isPartial = !isLast && !selected;
             const offset = idx * 20;
 
             return (
@@ -131,7 +129,7 @@ export default function PlayerHand({
                 style={{
                   position: 'absolute',
                   left: isVertical ? undefined : `${offset}px`,
-                  top: isVertical ? `${offset}px` : selected ? '-20px' : '0px',
+                  top: isVertical ? `${offset}px` : selected ? '-40px' : '0px',
                   zIndex: idx,
                   overflow: 'visible',
                   height: '140px',
@@ -141,9 +139,7 @@ export default function PlayerHand({
               >
                 <AnimatedCard
                   cardName={card}
-                  partial={isPartial}
                   direction={direction}
-                  isSelected={selected}
                 />
               </div>
             );
