@@ -2,13 +2,10 @@ import { motion } from "framer-motion";
 
 interface AnimatedCardProps {
   cardName: string;
-  partial?: boolean;
   direction?: 'horizontal' | 'vertical';
-  isSelected?: boolean;
 }
 
-export default function AnimatedCard({ cardName, partial = false, direction = 'horizontal', isSelected = false }: AnimatedCardProps) {
-  const isVertical = direction === 'vertical';
+export default function AnimatedCard({ cardName, direction = 'horizontal' }: AnimatedCardProps) {
   const imageName = cardName === "BACK"? "back": cardName;
 
   // Base card styles
@@ -18,14 +15,6 @@ export default function AnimatedCard({ cardName, partial = false, direction = 'h
     overflow: 'hidden',
   };
 
-  // If selected, render full card normally
-  const selectedStyle = isSelected
-    ? {
-        transform: isVertical ? 'translateY(-20px)' : 'translateY(-20px)',
-        zIndex: 100,
-      }
-    : {};
-
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.8 }}
@@ -33,7 +22,7 @@ export default function AnimatedCard({ cardName, partial = false, direction = 'h
       exit={{ opacity: 0, scale: 0.8 }}
       transition={{ duration: 0.2 }}
       className="bg-white rounded-md shadow-md"
-      style={{ ...cardStyle, ...selectedStyle, position: 'relative' }}
+      style={{ ...cardStyle, position: 'relative' }}
     >
       <img
         src={`${process.env.PUBLIC_URL}/cards/${imageName}.svg`}
