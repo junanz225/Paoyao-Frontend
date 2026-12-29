@@ -1,145 +1,144 @@
+import { useState } from "react";
 import PlayerHand from "./PlayerHand";
-import {GameStatePayload} from "../models/Game";
-import {arrangeTable} from "../utilities/table";
+import { GameStatePayload, PlayerStateDTO } from "../models/Game";
+import { arrangeTable } from "../utilities/table";
+import { useWindowSize } from "../hooks/useWindowSize";
+import { isMuted, setMuted } from "../utilities/sound";
 import AnimatedCard from "./AnimatedCard";
 
 interface GameRoomProps {
   gameState: GameStatePayload;
+  teamLabels: Record<string, string>;
   selfId: string;
   hand: string[];
-  teamScores: Record<string, number>;
+  cardsLeftToDeal: number;
+  bigBomb: number;
   onConfirmPlay: (cards: string[]) => void;
   onPass: () => void;
   isGameOver: boolean;
 }
 
-export default function GameRoom({ gameState, selfId, hand, teamScores, onConfirmPlay, onPass, isGameOver }: GameRoomProps) {
+// Space around the table for the hands, in px
+const TABLE_INSET = { top: 200, bottom: 262, side: 190 };
+const CARD_WIDTH = 100;
 
-  const tableState = gameState.tableState ?? {
-    lastPlayedPlayerId: null,
-    cards: [],
-  };
+export default function GameRoom({
+  gameState, teamLabels, selfId, hand, cardsLeftToDeal, bigBomb, onConfirmPlay, onPass, isGameOver,
+}: GameRoomProps) {
+  const { width, height } = useWindowSize();
+  const [muted, setMutedState] = useState(isMuted);
 
-  if (!gameState || !gameState.playerStates || gameState.playerStates.length === 0 || !selfId) {
-    return <div>Waiting for game state...</div>;
-  }
+  const { tableState, teamScores } = gameState;
+  const positions = arrangeTable(gameState.playerStates, selfId) as
+      Partial<Record<"top" | "bottom" | "left" | "right", PlayerStateDTO>>;
+  const dealing = cardsLeftToDeal > 0;
 
-  const tablePositions = arrangeTable(gameState.playerStates, selfId);
+  if (!positions.bottom || !positions.top || !positions.left || !positions.right) return null;
 
-  const isCurrentTurn = (playerId: string) =>
-      gameState.currentTurnPlayerId === playerId;
+  const isTurn = (p: PlayerStateDTO) => !dealing && gameState.currentTurnPlayerId === p.playerId;
+  const cardBacks = (p: PlayerStateDTO) => Array(p.cardCount).fill("BACK");
+  const lastPlayer = gameState.playerStates.find(p => p.playerId === tableState.lastPlayedPlayerId);
 
-  const getCardBacks = (playerId: string) => {
-    const player = gameState.playerStates.find(p => p.playerId === playerId);
-    return player ? Array(player.cardCount).fill("BACK") : [];
-  };
+  // Long plays overlap so they always fit on the table
+  const tableWidth = width - 2 * TABLE_INSET.side - 40;
+  const count = tableState.cards.length;
+  const step = count > 1 ? Math.min(CARD_WIDTH + 8, (tableWidth - CARD_WIDTH) / (count - 1)) : 0;
 
-  if (!tablePositions.bottom) {
-    return <div>Loading table...</div>;
-  }
-
-  const teamAPlayers = gameState.playerStates.filter(p => p.team === 0).map(p => p.playerName);
-  const teamBPlayers = gameState.playerStates.filter(p => p.team === 1).map(p => p.playerName);
+  const others = [
+    { p: positions.top, position: "top", place: "top-4 left-1/2 -translate-x-1/2" },
+    { p: positions.left, position: "left", place: "left-4 top-[calc(50%+48px)] -translate-y-1/2" },
+    { p: positions.right, position: "right", place: "right-4 top-[calc(50%+48px)] -translate-y-1/2" },
+  ] as const;
 
   return (
-    <div className="min-h-screen bg-green-300 p-2 flex items-center justify-center">
-      <div className="relative w-screen h-screen bg-green-300">
-        {/* Team scores: top left */}
-        <div className="absolute top-4 left-4 bg-black/60 text-white px-4 py-2 rounded-lg z-50 font-bold">
-            <div>Team {teamAPlayers.join(" ")}: {teamScores["0"] ?? 0}</div>
-            <div>Team {teamBPlayers.join(" ")}: {teamScores["1"] ?? 0}</div>
-        </div>
-
-        {/* Table info: top right */}
-        <div className="absolute top-4 right-4 bg-black/60 text-white px-4 py-2 rounded-lg z-50 font-bold">
-            <div>
-              Last played by:{" "}
-              {tableState.cards.length === 0
-                ? "—"
-                : gameState.playerStates.find(
-                    p => p.playerId === tableState.lastPlayedPlayerId
-                  )?.playerName ?? "Unknown"}
-            </div>
-            <div>Points on table: {gameState.tablePoints}</div>
-        </div>
-
+    <div className="relative w-screen h-screen overflow-hidden bg-green-300">
+      {/* Remounting on each big bomb restarts the shake */}
+      <div key={bigBomb} className={`absolute inset-0 ${bigBomb ? "bomb-shake" : ""}`}>
         {/* Table (center) */}
-        <div className="absolute top-1/2 left-1/2 w-[65vw] h-[35vw] bg-green-600 shadow-inner
-                       -translate-x-1/2 -translate-y-1/2 flex items-center justify-center text-white text-2xl font-bold">
-          {tableState.cards.length === 0 ? (
-              <div className="text-xl opacity-70">No cards on table</div>
+        <div
+          className="absolute bg-green-600 shadow-inner rounded-xl flex items-center justify-center text-white"
+          style={{
+            top: TABLE_INSET.top, bottom: TABLE_INSET.bottom,
+            left: TABLE_INSET.side, right: TABLE_INSET.side,
+          }}
+        >
+          {dealing ? (
+            <div className="text-center">
+              <div className="mx-auto w-[100px]"><AnimatedCard cardName="BACK" /></div>
+              <div className="mt-2 text-lg font-bold">Dealing… {cardsLeftToDeal}</div>
+            </div>
+          ) : count === 0 ? (
+            <div className="text-xl opacity-80">
+              {isTurn(positions.bottom) ? "You lead. Play anything!" : "No cards on table"}
+            </div>
           ) : (
-                    <div className="flex gap-2">
-                      {tableState.cards.map((card, idx) => (
-                          <AnimatedCard
-                              key={idx}
-                              cardName={card}
-                              direction="horizontal"
-                          />
-                      ))}
-                    </div>
-              )}
+            <div data-testid="table-cards" className="relative" style={{ width: step * (count - 1) + CARD_WIDTH, height: 140 }}>
+              {tableState.cards.map((card, idx) => (
+                <div key={`${idx}-${card}`} className="absolute top-0" style={{ left: idx * step }}>
+                  <AnimatedCard cardName={card} />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
+      </div>
+      {bigBomb > 0 && (
+        <div key={`boom-${bigBomb}`} className="bomb-flash fixed inset-0 z-[150] pointer-events-none flex items-center justify-center">
+          <span className="text-9xl font-black text-red-600">BOOM!</span>
+        </div>
+      )}
 
-        {/* Top */}
+      {/* Team scores: top left */}
+      <div className="absolute top-4 left-4 bg-black/60 text-white px-4 py-2 rounded-lg z-50 font-bold">
+        <div className="text-blue-200">{teamLabels["0"]}: {teamScores["0"] ?? 0}</div>
+        <div className="text-orange-200">{teamLabels["1"]}: {teamScores["1"] ?? 0}</div>
+      </div>
+
+      {/* Table info: top right */}
+      <div className="absolute top-4 right-4 bg-black/60 text-white px-4 py-2 rounded-lg z-50 font-bold">
+        <div>Last played by: {count === 0 ? "—" : lastPlayer?.playerName}</div>
+        <div>Points on table: {gameState.tablePoints}</div>
+      </div>
+
+      <button
+        className="absolute bottom-4 right-4 z-50 w-11 h-11 rounded-full bg-black/60 text-xl"
+        aria-label={muted ? "Turn sound on" : "Turn sound off"}
+        onClick={() => { setMuted(!muted); setMutedState(!muted); }}
+      >
+        {muted ? "🔇" : "🔊"}
+      </button>
+
+      {others.map(({ p, position, place }) => (
         <div
-          className={`absolute top-4 left-1/2 -translate-x-1/2 rounded-xl transition-all ${
-            isCurrentTurn(tablePositions.top.playerId) ? "ring-4 ring-yellow-400" : ""
-          }`}
+          key={position}
+          className={`absolute ${place} rounded-xl transition-all ${isTurn(p) ? "ring-4 ring-yellow-400" : ""}`}
         >
           <PlayerHand
-            cards={getCardBacks(tablePositions.top.playerId)}
-            direction="horizontal"
-            playerName={tablePositions.top.playerName}
-            position="top"
+            cards={cardBacks(p)}
+            playerName={p.playerName}
+            position={position}
+            dealing={dealing}
+            // Side hands squeeze to stay clear of the score boxes and the screen edge
+            maxLength={position === "top" ? width - 640 : height - 230}
           />
         </div>
+      ))}
 
-        {/* Bottom (SELF) */}
-        <div
-          className={`absolute bottom-4 left-1/2 -translate-x-1/2 rounded-xl transition-all ${
-            isCurrentTurn(tablePositions.bottom.playerId) ? "ring-4 ring-yellow-400" : ""
-          }`}
-        >
-          <PlayerHand
-            cards={hand}
-            direction="horizontal"
-            playerName={tablePositions.bottom.playerName}
-            position="bottom"
-            onConfirm={onConfirmPlay}
-            onPass={onPass}
-            isGameOver={isGameOver}
-          />
-        </div>
-
-        {/* Left */}
-        <div
-          className={`absolute left-4 top-1/2 -translate-y-1/2 rounded-xl transition-all ${
-            isCurrentTurn(tablePositions.left.playerId) ? "ring-4 ring-yellow-400" : ""
-          }`}
-        >
-          <PlayerHand
-            cards={getCardBacks(tablePositions.left.playerId)}
-            direction="vertical"
-            playerName={tablePositions.left.playerName}
-            position="left"
-          />
-        </div>
-
-        {/* Right */}
-        <div
-          className={`absolute right-4 top-1/2 -translate-y-1/2 rounded-xl transition-all ${
-            isCurrentTurn(tablePositions.right.playerId) ? "ring-4 ring-yellow-400" : ""
-          }`}
-        >
-          <PlayerHand
-            cards={getCardBacks(tablePositions.right.playerId)}
-            direction="vertical"
-            playerName={tablePositions.right.playerName}
-            position="right"
-          />
-        </div>
-
+      {/* Bottom (self) */}
+      <div data-testid="self" className={`absolute bottom-4 left-1/2 -translate-x-1/2 rounded-xl transition-all ${
+        isTurn(positions.bottom) ? "ring-4 ring-yellow-400" : ""}`}
+      >
+        <PlayerHand
+          cards={hand}
+          playerName={positions.bottom.playerName}
+          position="bottom"
+          dealing={dealing}
+          maxLength={width - 160}
+          onConfirm={onConfirmPlay}
+          onPass={onPass}
+          canAct={isTurn(positions.bottom) && !isGameOver}
+          canPass={count > 0}
+        />
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ export interface PlayerStateDTO {
     playerName: string;
     cardCount: number;
     team: number;
+    connected: boolean;
 }
 
 export interface GameStatePayload {
@@ -10,9 +11,19 @@ export interface GameStatePayload {
     currentTurnPlayerId: string | null;
     tableState: TableStateDTO;
     tablePoints: number;
+    teamScores: Record<string, number>;
+    dealMsPerCard: number;
+    dealRemainingMs: number;
 }
 
 export interface TableStateDTO {
     lastPlayedPlayerId: string | null;
     cards: string[];
+    bombTier: number;
+}
+
+export interface GameEndPayload {
+    winningTeam: number;
+    teamScores: Record<string, number>;
+    winReason: string;
 }

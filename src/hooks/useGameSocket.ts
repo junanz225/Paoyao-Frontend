@@ -1,92 +1,95 @@
-import { useRef } from "react";
-import { joinMessage, playCardsMessage, passMessage } from "../utilities/protocol";
+import { useEffect, useRef, useState } from "react";
+import { ClientMessage } from "../models/WebSocket";
+import { joinMessage, playCardsMessage, passMessage, rematchMessage } from "../utilities/protocol";
 
 const WS_URL = process.env.REACT_APP_WS_URL as string;
+const RETRY_MS = 1500;
+const SILENCE_LIMIT_MS = 45_000; // the server pings every 15s
+const REPLACED = 4000;
 
-export function useGameSocket(handlers: {
-    onJoined: (playerId: string) => void;
-    onPlayerList: (players: any[]) => void;
-    onGameStart: () => void;
-    onDealCards: (cards: string[]) => void;
-    onGameState: (state: any) => void;
-    onHandUpdate: (cards: string[]) => void;
-    onError: (message: string) => void;
-    onRoundEnd: (payload: { winnerId: string; winnerName: string; teamScores: Record<string, number> }) => void;
-    onGameEnd: (payload: { winningTeam: number; teamScores: Record<string, number>; winReason: string }) => void;
-}) {
+// ?fast=1 in the address deals quickly, for testing
+const FAST_DEAL = new URLSearchParams(window.location.search).has("fast");
+
+/** Connects, joins, and keeps reconnecting until the component unmounts. */
+export function useGameSocket(
+    name: string,
+    clientId: string,
+    onMessage: (type: string, payload: any) => void,
+    onReplaced: () => void,
+) {
     const wsRef = useRef<WebSocket | null>(null);
+    const [connected, setConnected] = useState(true); // optimistic: no banner on first load
+    const callbacks = useRef({ onMessage, onReplaced });
+    callbacks.current = { onMessage, onReplaced };
 
-    const connect = (name: string) => {
-        const ws = new WebSocket(WS_URL);
-        wsRef.current = ws;
+    useEffect(() => {
+        let stopped = false;
+        let retry: ReturnType<typeof setTimeout>;
+        let lastMessageAt = Date.now();
 
-        ws.onopen = () => {
-            ws.send(JSON.stringify(joinMessage(name)));
+        const connect = () => {
+            if (stopped) return;
+            const ws = new WebSocket(WS_URL);
+            wsRef.current = ws;
+            lastMessageAt = Date.now();
+
+            ws.onopen = () => {
+                if (wsRef.current !== ws || stopped) return;
+                ws.send(JSON.stringify(joinMessage(name, clientId, FAST_DEAL)));
+            };
+            ws.onmessage = (msg) => {
+                if (wsRef.current !== ws || stopped) return;
+                lastMessageAt = Date.now();
+                setConnected(true);
+                const data = JSON.parse(msg.data);
+                if (data.type !== "ping") callbacks.current.onMessage(data.type, data.payload);
+            };
+            ws.onclose = (event) => {
+                if (wsRef.current !== ws || stopped) return;
+                if (event.code === REPLACED) {
+                    stopped = true;
+                    callbacks.current.onReplaced();
+                    return;
+                }
+                setConnected(false);
+                retry = setTimeout(connect, RETRY_MS);
+            };
         };
 
-        ws.onmessage = (msg) => {
-            const data = JSON.parse(msg.data);
-
-            switch (data.type) {
-                case "joined":
-                    handlers.onJoined(data.payload.playerId);
-                    break;
-                case "player_list":
-                    handlers.onPlayerList(data.payload);
-                    break;
-                case "game_start":
-                    handlers.onGameStart();
-                    break;
-                case "deal_cards":
-                    handlers.onDealCards(data.payload.cards);
-                    break;
-                case "hand_update":
-                    handlers.onHandUpdate(data.payload.cards);
-                    break;
-                case "game_state":
-                    console.log("game_state: ", data.payload);
-                    handlers.onGameState(data.payload);
-                    break;
-                case "error":
-                    handlers.onError(data.payload);
-                    break;
-                case "round_end":
-                    handlers.onRoundEnd(data.payload);
-                    break;
-                case "game_end":                          // <-- new
-                    handlers.onGameEnd(data.payload);
-                    break;
-            }
+        // A dead network doesn't always close the socket, so also watch for silence
+        const reconnectNow = () => {
+            const old = wsRef.current;
+            wsRef.current = null;
+            old?.close();
+            clearTimeout(retry);
+            setConnected(false);
+            connect();
         };
+        const watchdog = setInterval(() => {
+            if (Date.now() - lastMessageAt > SILENCE_LIMIT_MS) reconnectNow();
+        }, 5000);
 
-        ws.onclose = (event) => {
-            console.log("WebSocket closed:", event.code, event.reason);
+        // Deferred so React StrictMode's mount/unmount/mount in dev joins only once
+        retry = setTimeout(connect, 0);
+
+        return () => {
+            stopped = true;
+            clearTimeout(retry);
+            clearInterval(watchdog);
+            wsRef.current?.close();
         };
+    }, [name, clientId]);
 
-        ws.onerror = (err) => {
-            console.error("WebSocket error:", err);
-        };
-    };
-
-    const playCards = (cards: string[]) => {
-        if (!wsRef.current) return;
-
-        if (wsRef.current.readyState === WebSocket.OPEN) {
-            wsRef.current.send(JSON.stringify(playCardsMessage(cards)));
-        } else {
-            console.error("WebSocket is not open. Current state:", wsRef.current.readyState);
+    const send = (message: ClientMessage) => {
+        if (wsRef.current?.readyState === WebSocket.OPEN) {
+            wsRef.current.send(JSON.stringify(message));
         }
     };
 
-    const pass = () => {
-        if (!wsRef.current) return;
-
-        if (wsRef.current.readyState === WebSocket.OPEN) {
-            wsRef.current.send(JSON.stringify(passMessage()));
-        } else {
-            console.error("WebSocket is not open. Current state:", wsRef.current.readyState);
-        }
+    return {
+        connected,
+        playCards: (cards: string[]) => send(playCardsMessage(cards)),
+        pass: () => send(passMessage()),
+        rematch: (accept: boolean) => send(rematchMessage(accept)),
     };
-
-    return { connect, playCards, pass };
 }

@@ -2,10 +2,10 @@ import { motion } from "framer-motion";
 
 interface AnimatedCardProps {
   cardName: string;
-  direction?: 'horizontal' | 'vertical';
+  from?: { x: number; y: number }; // where the card flies in from, relative to its place
 }
 
-export default function AnimatedCard({ cardName, direction = 'horizontal' }: AnimatedCardProps) {
+export default function AnimatedCard({ cardName, from }: AnimatedCardProps) {
   const imageName = cardName === "BACK"? "back": cardName;
 
   // Base card styles
@@ -17,8 +17,8 @@ export default function AnimatedCard({ cardName, direction = 'horizontal' }: Ani
 
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.8 }}
-      animate={{ opacity: 1, scale: 1 }}
+      initial={{ opacity: 0, scale: 0.8, ...from }}
+      animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
       exit={{ opacity: 0, scale: 0.8 }}
       transition={{ duration: 0.2 }}
       className="bg-white rounded-md shadow-md"
@@ -31,7 +31,8 @@ export default function AnimatedCard({ cardName, direction = 'horizontal' }: Ani
             console.warn(`Missing image for card: ${cardName}`);
             (e.target as HTMLImageElement).src = `${process.env.PUBLIC_URL}/cards/back.svg`; // fallback
           }}
-        className={`h-full w-full object-cover ${direction === 'vertical' ? 'object-top' : 'object-left'}`}
+        draggable={false}
+        className="h-full w-full object-cover"
       />
     </motion.div>
   );
