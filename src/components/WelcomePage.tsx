@@ -1,4 +1,5 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+import { preloadCards } from "../utilities/preloadCards";
 
 interface WelcomePageProps {
     initialName: string;
@@ -10,6 +11,8 @@ const FAN = ["4_of_spades", "4_of_hearts", "ace_of_spades", "4_of_diamonds", "4_
 
 export default function WelcomePage({ initialName, notice, onJoin }: WelcomePageProps) {
     const [name, setName] = useState(initialName);
+
+    useEffect(preloadCards, []);
 
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();

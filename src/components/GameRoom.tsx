@@ -133,7 +133,7 @@ export default function GameRoom({
           playerName={positions.bottom.playerName}
           position="bottom"
           dealing={dealing}
-          maxLength={width - 160}
+          maxLength={width - 300} // stay clear of the side hands
           onConfirm={onConfirmPlay}
           onPass={onPass}
           canAct={isTurn(positions.bottom) && !isGameOver}
