@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import AnimatedCard from "./AnimatedCard";
-import { sortCards } from "../utilities/cardSort";
+import { compareCards } from "../utilities/cardSort";
 
 interface PlayerHandProps {
   cards: string[];
@@ -30,14 +30,16 @@ export default function PlayerHand({
   cards, playerName, position, dealing, maxLength, onConfirm, onPass, canAct = false, canPass = false,
 }: PlayerHandProps) {
   const [selectedIndexes, setSelectedIndexes] = useState<number[]>([]);
-  const [handCards, setHandCards] = useState<string[]>(cards);
-  const [hasSorted, setHasSorted] = useState(false);
 
   const isBottom = position === 'bottom';
   const isSide = position === 'left' || position === 'right';
 
-  const prevCardsRef = useRef<string[]>(cards);
-  const isFirstRender = useRef(true);
+  // Your own hand is always sorted, also while it is being dealt
+  const drawn = withKeys(cards);
+  const newestKey = dealing ? drawn[drawn.length - 1]?.key : undefined;
+  const handCards = isBottom ? [...drawn].sort((a, b) => compareCards(a.card, b.card)) : drawn;
+
+  useEffect(() => setSelectedIndexes([]), [cards]);
 
   const toggleCard = (idx: number) => {
     if (!isBottom || dealing) return;
@@ -47,17 +49,11 @@ export default function PlayerHand({
   };
 
   // The selection stays until the hand changes, so a rejected play can be corrected
-  const handleConfirm = () => onConfirm?.(selectedIndexes.map(i => handCards[i]));
+  const handleConfirm = () => onConfirm?.(selectedIndexes.map(i => handCards[i].card));
 
   const handlePass = () => {
     setSelectedIndexes([]);
     onPass?.();
-  };
-
-  const handleSort = () => {
-    setHandCards(prev => sortCards(prev));
-    setSelectedIndexes([]);
-    setHasSorted(true);
   };
 
   const layoutClasses = {
@@ -67,32 +63,6 @@ export default function PlayerHand({
     bottom: 'flex flex-col items-center gap-2',
   }[position];
 
-  useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      setHandCards(cards);
-      prevCardsRef.current = cards;
-      return;
-    }
-
-    const prev = prevCardsRef.current;
-    const isNewDeal = prev.length === 0 || cards.length > prev.length;
-
-    if (isNewDeal) {
-      // Genuinely a new hand — accept server order and reset sort state
-      setHandCards(cards);
-      setHasSorted(false);
-    } else {
-      // Cards were removed by a play — remove just those from our current
-      // (possibly sorted) local order, don't touch anything else
-      const removed = diffRemoved(prev, cards);
-      setHandCards(current => removeCardsOnce(current, removed));
-    }
-
-    setSelectedIndexes([]);
-    prevCardsRef.current = cards;
-  }, [cards]);
-
   const cardLength = isSide ? CARD_HEIGHT : CARD_WIDTH;
   const gaps = Math.max(0, handCards.length - 1);
   const step = gaps ? Math.min(isBottom ? 30 : 20, (maxLength - cardLength) / gaps) : 0;
@@ -101,14 +71,7 @@ export default function PlayerHand({
   return (
     <div className={layoutClasses}>
       {isBottom ? (
-        <div className="flex items-center gap-3 px-3 pt-2 min-w-[430px] justify-center">
-          <button
-            className="px-4 py-2 bg-gray-600 text-white rounded-lg shadow disabled:opacity-40"
-            onClick={handleSort}
-            disabled={hasSorted || dealing || handCards.length === 0}
-          >
-            Sort Cards
-          </button>
+        <div className="flex items-center gap-3 px-3 pt-2 min-w-[320px] justify-center">
           <div className="text-black text-2xl font-bold whitespace-nowrap">{playerName}</div>
           <button
             className="px-4 py-2 bg-yellow-600 text-white rounded-lg shadow disabled:opacity-40"
@@ -139,17 +102,17 @@ export default function PlayerHand({
           marginTop: isBottom ? LIFT - 4 : 0,
         }}
       >
-        {handCards.map((card, idx) => (
+        {handCards.map(({ card, key }, idx) => (
           <div
-            key={idx}
+            key={key}
             onClick={() => toggleCard(idx)}
             style={{
               position: 'absolute',
               left: isSide ? undefined : idx * step,
-              top: isSide ? idx * step : selectedIndexes.includes(idx) ? -LIFT : 0,
+              top: isSide ? idx * step : selectedIndexes.includes(idx) || (isBottom && key === newestKey) ? -LIFT : 0,
               zIndex: idx,
               cursor: isBottom && !dealing ? 'pointer' : undefined,
-              transition: 'top 0.2s ease',
+              transition: 'top 0.2s ease, left 0.2s ease',
             }}
           >
             <AnimatedCard cardName={card} from={dealing ? FROM_DECK[position] : undefined} />
@@ -160,29 +123,12 @@ export default function PlayerHand({
   );
 }
 
-// Removes one occurrence of each card in `removed` from `hand`, preserving order
-function removeCardsOnce(hand: string[], removed: string[]): string[] {
-  const result = [...hand];
-  for (const card of removed) {
-    const idx = result.indexOf(card);
-    if (idx !== -1) result.splice(idx, 1);
-  }
-  return result;
-}
-
-// Multiset diff: cards present in `prev` but not accounted for in `next`
-function diffRemoved(prev: string[], next: string[]): string[] {
-  const nextCounts = new Map<string, number>();
-  for (const c of next) nextCounts.set(c, (nextCounts.get(c) || 0) + 1);
-
-  const removed: string[] = [];
-  for (const c of prev) {
-    const count = nextCounts.get(c) || 0;
-    if (count > 0) {
-      nextCounts.set(c, count - 1);
-    } else {
-      removed.push(c);
-    }
-  }
-  return removed;
+// Two decks hold every card twice, so number the copies to tell them apart
+function withKeys(cards: string[]) {
+  const seen = new Map<string, number>();
+  return cards.map(card => {
+    const copy = seen.get(card) ?? 0;
+    seen.set(card, copy + 1);
+    return { card, key: `${card}-${copy}` };
+  });
 }

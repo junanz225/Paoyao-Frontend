@@ -1,9 +1,7 @@
-import { useState } from "react";
 import PlayerHand from "./PlayerHand";
 import { GameStatePayload, PlayerStateDTO } from "../models/Game";
 import { arrangeTable } from "../utilities/table";
 import { useWindowSize } from "../hooks/useWindowSize";
-import { isMuted, setMuted } from "../utilities/sound";
 import AnimatedCard from "./AnimatedCard";
 
 interface GameRoomProps {
@@ -26,7 +24,6 @@ export default function GameRoom({
   gameState, teamLabels, selfId, hand, cardsLeftToDeal, bigBomb, onConfirmPlay, onPass, isGameOver,
 }: GameRoomProps) {
   const { width, height } = useWindowSize();
-  const [muted, setMutedState] = useState(isMuted);
 
   const { tableState, teamScores } = gameState;
   const positions = arrangeTable(gameState.playerStates, selfId) as
@@ -99,14 +96,6 @@ export default function GameRoom({
         <div>Last played by: {count === 0 ? "—" : lastPlayer?.playerName}</div>
         <div>Points on table: {gameState.tablePoints}</div>
       </div>
-
-      <button
-        className="absolute bottom-4 right-4 z-50 w-11 h-11 rounded-full bg-black/60 text-xl"
-        aria-label={muted ? "Turn sound on" : "Turn sound off"}
-        onClick={() => { setMuted(!muted); setMutedState(!muted); }}
-      >
-        {muted ? "🔇" : "🔊"}
-      </button>
 
       {others.map(({ p, position, place }) => (
         <div

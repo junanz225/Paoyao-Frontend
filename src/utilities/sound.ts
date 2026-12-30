@@ -1,18 +1,10 @@
-// All sounds are synthesized, so there are no audio files to load or license.
+import { audioContext } from "./audioContext";
+import { duckMusic } from "./music";
+
+// All effects are synthesized, so there are no audio files to load or license.
 const MUTE_KEY = "paoyao-muted";
-let ctx: AudioContext | null = null;
 let muted = false;
 try { muted = localStorage.getItem(MUTE_KEY) === "1"; } catch {}
-
-// Browsers only allow audio after the user interacts with the page.
-const unlock = () => {
-    try {
-        ctx = ctx ?? new AudioContext();
-        if (ctx.state === "suspended") ctx.resume();
-    } catch {}
-};
-window.addEventListener("pointerdown", unlock);
-window.addEventListener("keydown", unlock);
 
 export const isMuted = () => muted;
 export function setMuted(value: boolean) {
@@ -21,6 +13,7 @@ export function setMuted(value: boolean) {
 }
 
 function ready(): AudioContext | null {
+    const ctx = audioContext();
     return !muted && ctx && ctx.state === "running" ? ctx : null;
 }
 
@@ -64,17 +57,28 @@ function noise(at: number, length: number, volume: number, filter: BiquadFilterT
 const tune = (notes: number[], step: number, volume: number) =>
     notes.forEach((n, i) => tone(n, i * step, step * 2.2, volume));
 
+let lastDeal = 0;
+
 export const sounds = {
-    deal: () => noise(0, 0.05, 0.12, "highpass", 2500, 5000),
+    /** A soft wooden tap: clear for your own card, barely there for the others. */
+    deal: (mine: boolean) => {
+        if (performance.now() - lastDeal < 60) return; // fast test deals
+        lastDeal = performance.now();
+        const pitch = mine ? 520 : 390;
+        const volume = mine ? 0.16 : 0.035;
+        tone(pitch, 0, 0.11, volume, "sine", pitch * 0.94);
+        tone(pitch * 2.42, 0, 0.04, volume * 0.25, "sine");
+    },
     play: () => { noise(0, 0.09, 0.35, "bandpass", 1800, 500); tone(180, 0, 0.09, 0.2, "sine", 90); },
     yourTurn: () => tune([660, 880], 0.09, 0.08),
     smallBomb: () => { noise(0, 0.4, 0.5, "lowpass", 1500, 80); tone(130, 0, 0.35, 0.5, "sine", 45); },
     bigBomb: () => {
+        duckMusic(1.8);
         noise(0, 1.3, 0.9, "lowpass", 3500, 50);
         tone(110, 0, 1.1, 0.8, "sine", 28);
         noise(0.12, 0.9, 0.4, "lowpass", 900, 60);
     },
     roundWin: () => tune([523, 659, 784], 0.1, 0.18),
-    gameWin: () => tune([523, 659, 784, 1047, 784, 1047, 1319], 0.14, 0.22),
-    gameLose: () => tune([440, 392, 349, 262], 0.22, 0.16),
+    gameWin: () => { duckMusic(1.6); tune([523, 659, 784, 1047, 784, 1047, 1319], 0.14, 0.22); },
+    gameLose: () => { duckMusic(1.4); tune([440, 392, 349, 262], 0.22, 0.16); },
 };

@@ -79,7 +79,8 @@ class Pl:
         s.pg.get_by_role('button',name='Play',exact=True).click(timeout=4000); return c
 def play(ps,hook=None,limit=600):
     for k in range(limit):
-        if ps[0].end: return k
+        ps[0].pg.wait_for_timeout(20)
+        if any(p.end for p in ps): return k
         cur=ps[0].st['currentTurnPlayerId']; p=next(x for x in ps if x.id==cur)
         before=json.dumps(ps[0].st); ne=len(p.errs)
         m=p.move()

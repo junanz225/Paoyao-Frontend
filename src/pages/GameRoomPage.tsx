@@ -4,6 +4,8 @@ import GameEndOverlay from "../components/GameEndOverlay";
 import {useGameSocket} from "../hooks/useGameSocket";
 import {cardsDealtTo, DECK_SIZE, useDealing} from "../hooks/useDealing";
 import {GameEndPayload, GameStatePayload} from "../models/Game";
+import SoundControls from "../components/SoundControls";
+import {setMusicWanted} from "../utilities/music";
 import {sounds} from "../utilities/sound";
 import {useEffect, useRef, useState} from "react";
 
@@ -74,7 +76,7 @@ export default function GameRoomPage({ playerName, clientId, onExit }: GameRoomP
     const socket = useGameSocket(playerName, clientId, handleMessage,
         () => onExit("You joined from another tab, so this one left the table."));
 
-    const dealt = useDealing(gameState);
+    const dealt = useDealing(gameState, playerId);
     const dealing = dealt < DECK_SIZE;
 
     useEffect(() => {
@@ -111,6 +113,11 @@ export default function GameRoomPage({ playerName, clientId, onExit }: GameRoomP
         }
     }, [gameState]);
 
+    useEffect(() => {
+        setMusicWanted(true);
+        return () => setMusicWanted(false);
+    }, []);
+
     const isMyTurn = !!playerId && !dealing && !gameOver && gameState?.currentTurnPlayerId === playerId;
     useEffect(() => {
         if (!isMyTurn) return;
@@ -132,6 +139,7 @@ export default function GameRoomPage({ playerName, clientId, onExit }: GameRoomP
         return (
             <>
                 {connectionBanner}
+                <SoundControls />
                 <WaitingRoom players={players} selfId={playerId} onLeave={() => onExit(null)} />
             </>
         );
@@ -181,6 +189,7 @@ export default function GameRoomPage({ playerName, clientId, onExit }: GameRoomP
                     onRematch={socket.rematch}
                 />
             )}
+            <SoundControls />
             <GameRoom
                 gameState={visibleState}
                 teamLabels={teamLabels}

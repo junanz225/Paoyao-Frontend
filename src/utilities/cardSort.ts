@@ -14,6 +14,4 @@ function getRank(cardName: string): number {
   return RANK_ORDER[rank] ?? -1;
 }
 
-export function sortCards(cards: string[]): string[] {
-  return [...cards].sort((a, b) => getRank(a) - getRank(b));
-}
+export const compareCards = (a: string, b: string) => getRank(a) - getRank(b);

@@ -19,7 +19,7 @@ with sync_playwright() as pw:
     ps[2].pg.reload(); wait(ps[2],'Dealing'); a,c=ps[2].hand().count(),ps[0].hand().count(); ok(abs(a-c)<=2,f'refresh mid-deal in step {a}/{c}')
     f=Pl(b,'Eve',U); f.join(); wait(f,'room is full'); shot(f,'full'); ok(1,'fifth player told room is full')
     dealt(ps); print('deal took %.1fs'%(time.time()-t0)); ok(all(p.hand().count()==27 for p in ps),'27 each')
-    ps[0].pg.get_by_text('Sort Cards').click(); 
+    R=[rk(c) for c in ps[0].hand().evaluate_all('e=>e.map(x=>x.alt)')]; ok(R==sorted(R),'hand is sorted')
     for i in (0,1,2): ps[0].hand().nth(i).click(position=dict(x=8,y=110))
     ps[0].pg.wait_for_timeout(400); shot(ps[0],'picked')
     for i in (0,1,2): ps[0].hand().nth(i).click(position=dict(x=8,y=110))

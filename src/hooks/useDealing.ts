@@ -9,7 +9,7 @@ export const DECK_SIZE = 108;
  * so it stays in step across players and survives a refresh or a throttled background tab.
  * Returns how many cards have been dealt so far (108 = done).
  */
-export function useDealing(gameState: GameStatePayload | null): number {
+export function useDealing(gameState: GameStatePayload | null, playerId: string | null): number {
     const [dealt, setDealt] = useState(DECK_SIZE);
 
     // Layout effect, so the full hands never flash up before the deal starts
@@ -20,12 +20,15 @@ export function useDealing(gameState: GameStatePayload | null): number {
         }
         const perCard = gameState.dealMsPerCard;
         const endsAt = Date.now() + gameState.dealRemainingMs;
+        const seats = gameState.playerStates;
+        const seatOf = (id: string | null) => seats.findIndex(p => p.playerId === id);
+        const myOffset = (seatOf(playerId) - seatOf(gameState.currentTurnPlayerId) + 4) % 4;
         let last = -1;
         const tick = () => {
             const left = Math.ceil(Math.max(0, endsAt - Date.now()) / perCard);
             const count = DECK_SIZE - Math.min(DECK_SIZE, left);
             if (count !== last) {
-                if (last >= 0) sounds.deal();
+                if (last >= 0) sounds.deal((count - 1) % 4 === myOffset);
                 last = count;
                 setDealt(count);
             }
@@ -34,7 +37,7 @@ export function useDealing(gameState: GameStatePayload | null): number {
         const timer = setInterval(tick, Math.min(40, perCard));
         tick();
         return () => clearInterval(timer);
-    }, [gameState]);
+    }, [gameState, playerId]);
 
     return dealt;
 }
