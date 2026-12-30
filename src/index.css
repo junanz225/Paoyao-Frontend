@@ -4,7 +4,13 @@
 
 @layer components {
   .felt {
-    background: radial-gradient(circle at 50% 35%, #15803d, #14532d 75%);
+    background: radial-gradient(circle at 50% 35%, var(--felt-light), var(--felt-dark) 75%);
+  }
+  .room { background-color: var(--room); }
+  .table-top {
+    background-color: var(--table);
+    background-image: var(--table-pattern);
+    background-size: var(--table-pattern-size);
   }
 }
 

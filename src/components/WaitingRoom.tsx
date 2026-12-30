@@ -31,7 +31,8 @@ export default function WaitingRoom({ players, selfId, onLeave, onAddBot, onRemo
 
             <div className="relative w-[520px] h-[520px] max-w-full">
                 <div className="absolute inset-[125px] bg-amber-800 rounded-2xl shadow-2xl p-3">
-                    <div className="w-full h-full bg-green-700 rounded-xl flex items-center justify-center text-5xl font-extrabold text-green-200/60">
+                    <div className="w-full h-full table-top rounded-xl flex items-center justify-center text-5xl font-extrabold text-white/50"
+                         style={{ backgroundColor: "var(--felt-light)" }}>
                         刨幺
                     </div>
                 </div>
@@ -86,8 +87,8 @@ export default function WaitingRoom({ players, selfId, onLeave, onAddBot, onRemo
                 })}
             </div>
 
-            <p className="mt-6 text-green-100">Partners sit across from each other: blue against orange. The game starts when all four seats are taken.</p>
-            <button onClick={onLeave} className="mt-4 underline text-green-100 hover:text-white">Leave</button>
+            <p className="mt-6 text-white/90">Partners sit across from each other: blue against orange. The game starts when all four seats are taken.</p>
+            <button onClick={onLeave} className="mt-4 underline text-white/90 hover:text-white">Leave</button>
         </div>
     );
 }

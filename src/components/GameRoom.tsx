@@ -49,12 +49,12 @@ export default function GameRoom({
   ] as const;
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-green-300">
+    <div className="relative w-screen h-screen overflow-hidden room">
       {/* Remounting on each big bomb restarts the shake */}
       <div key={bigBomb} className={`absolute inset-0 ${bigBomb ? "bomb-shake" : ""}`}>
         {/* Table (center) */}
         <div
-          className="absolute bg-green-600 shadow-inner rounded-xl flex items-center justify-center text-white"
+          className="absolute table-top shadow-inner rounded-xl flex items-center justify-center text-white"
           style={{
             top: TABLE_INSET.top, bottom: TABLE_INSET.bottom,
             left: TABLE_INSET.side, right: TABLE_INSET.side,
@@ -123,7 +123,7 @@ export default function GameRoom({
           playerName={positions.bottom.playerName}
           position="bottom"
           dealing={dealing}
-          maxLength={width - 300} // stay clear of the side hands
+          maxLength={width - 348} // stay clear of the side hands and the corner buttons
           onConfirm={onConfirmPlay}
           onPass={onPass}
           canAct={isTurn(positions.bottom) && !isGameOver}

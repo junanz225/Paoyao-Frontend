@@ -36,7 +36,7 @@ export default function WelcomePage({ initialName, notice, onJoin }: WelcomePage
                 ))}
             </div>
             <h1 className="text-6xl font-extrabold tracking-wide mb-2">刨幺</h1>
-            <p className="text-xl text-green-100 mb-8">Paoyao · four players, two teams</p>
+            <p className="text-xl text-white/90 mb-8">Paoyao · four players, two teams</p>
 
             <form onSubmit={handleSubmit} className="bg-white text-gray-900 rounded-2xl shadow-2xl p-6 w-80">
                 {notice && (
@@ -52,12 +52,12 @@ export default function WelcomePage({ initialName, notice, onJoin }: WelcomePage
                     maxLength={12}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full border-2 border-gray-300 focus:border-green-700 outline-none rounded-lg px-3 py-2 text-lg"
+                    className="w-full border-2 border-gray-300 focus:border-[var(--felt-light)] outline-none rounded-lg px-3 py-2 text-lg"
                 />
                 <button
                     type="submit"
                     disabled={!name.trim()}
-                    className="mt-4 w-full bg-green-700 hover:bg-green-800 disabled:bg-gray-300 text-white font-bold rounded-lg py-3 text-lg"
+                    className="mt-4 w-full bg-[var(--felt-light)] hover:bg-[var(--felt-dark)] disabled:bg-gray-300 text-white font-bold rounded-lg py-3 text-lg"
                 >
                     Join game
                 </button>
