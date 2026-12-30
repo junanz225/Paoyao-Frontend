@@ -1,10 +1,11 @@
+import TableStylePicker from "./TableStylePicker";
 import { useEffect, useState } from "react";
 import { musicLabel, nextTrack } from "../utilities/music";
 import { isMuted, setMuted } from "../utilities/sound";
 
 const BUTTON = "w-11 h-11 rounded-full bg-black/60 hover:bg-black/80 text-xl relative";
 
-export default function SoundControls() {
+export default function Controls() {
     const [music, setMusic] = useState(musicLabel);
     const [muted, setMutedState] = useState(isMuted);
     const [hint, setHint] = useState<string | null>(null);
@@ -33,6 +34,7 @@ export default function SoundControls() {
                     {hint}
                 </div>
             )}
+            <TableStylePicker buttonClass={BUTTON} />
             <button className={BUTTON} onClick={changeMusic} aria-label={`Music: ${music ?? "Off"}. Change`}>
                 🎵{!music && <Slash />}
             </button>

@@ -5,7 +5,7 @@ import {useGameSocket} from "../hooks/useGameSocket";
 import {cardsDealtTo, DECK_SIZE, useDealing} from "../hooks/useDealing";
 import {Player} from "../models/Player";
 import {GameEndPayload, GameStatePayload} from "../models/Game";
-import SoundControls from "../components/SoundControls";
+import Controls from "../components/Controls";
 import {setMusicWanted} from "../utilities/music";
 import {sounds} from "../utilities/sound";
 import {useEffect, useRef, useState} from "react";
@@ -140,7 +140,7 @@ export default function GameRoomPage({ playerName, clientId, onExit }: GameRoomP
         return (
             <>
                 {connectionBanner}
-                <SoundControls />
+                <Controls />
                 <WaitingRoom
                     players={players}
                     selfId={playerId}
@@ -199,7 +199,7 @@ export default function GameRoomPage({ playerName, clientId, onExit }: GameRoomP
                     onRematch={socket.rematch}
                 />
             )}
-            <SoundControls />
+            <Controls />
             <GameRoom
                 gameState={visibleState}
                 teamLabels={teamLabels}
