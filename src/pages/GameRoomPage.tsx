@@ -3,6 +3,7 @@ import GameRoom from "../components/GameRoom";
 import GameEndOverlay from "../components/GameEndOverlay";
 import {useGameSocket} from "../hooks/useGameSocket";
 import {cardsDealtTo, DECK_SIZE, useDealing} from "../hooks/useDealing";
+import {Player} from "../models/Player";
 import {GameEndPayload, GameStatePayload} from "../models/Game";
 import SoundControls from "../components/SoundControls";
 import {setMusicWanted} from "../utilities/music";
@@ -20,7 +21,7 @@ interface GameRoomPageProps {
 export default function GameRoomPage({ playerName, clientId, onExit }: GameRoomPageProps) {
     const [phase, setPhase] = useState<"waiting" | "game">("waiting");
     const [playerId, setPlayerId] = useState<string | null>(null);
-    const [players, setPlayers] = useState<{ playerId: string; playerName: string }[]>([]);
+    const [players, setPlayers] = useState<Player[]>([]);
     const [hand, setHand] = useState<string[]>([]);
     const [gameState, setGameState] = useState<GameStatePayload | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -140,7 +141,13 @@ export default function GameRoomPage({ playerName, clientId, onExit }: GameRoomP
             <>
                 {connectionBanner}
                 <SoundControls />
-                <WaitingRoom players={players} selfId={playerId} onLeave={() => onExit(null)} />
+                <WaitingRoom
+                    players={players}
+                    selfId={playerId}
+                    onLeave={() => onExit(null)}
+                    onAddBot={socket.addBot}
+                    onRemoveBot={socket.removeBot}
+                />
             </>
         );
     }
@@ -173,7 +180,10 @@ export default function GameRoomPage({ playerName, clientId, onExit }: GameRoomP
             )}
             {socket.connected && absent.length > 0 && !gameOver && (
                 <Toast color="bg-gray-900" top="top-1/3">
-                    Waiting for {absent.join(" and ")} to come back. The table closes after 3 minutes.
+                    Waiting for {absent.join(" and ")} to come back. A bot takes over after 3 minutes.
+                    <button className="block mx-auto mt-2 px-4 py-1 rounded bg-white text-gray-900" onClick={socket.letBotPlay}>
+                        Let a bot play now
+                    </button>
                 </Toast>
             )}
             {gameOver && (

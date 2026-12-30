@@ -1,5 +1,6 @@
 import PlayerHand from "./PlayerHand";
 import { GameStatePayload, PlayerStateDTO } from "../models/Game";
+import { compareCards } from "../utilities/cardSort";
 import { arrangeTable } from "../utilities/table";
 import { useWindowSize } from "../hooks/useWindowSize";
 import AnimatedCard from "./AnimatedCard";
@@ -70,7 +71,7 @@ export default function GameRoom({
             </div>
           ) : (
             <div data-testid="table-cards" className="relative" style={{ width: step * (count - 1) + CARD_WIDTH, height: 140 }}>
-              {tableState.cards.map((card, idx) => (
+              {[...tableState.cards].sort(compareCards).map((card, idx) => (
                 <div key={`${idx}-${card}`} className="absolute top-0" style={{ left: idx * step }}>
                   <AnimatedCard cardName={card} />
                 </div>
@@ -104,7 +105,7 @@ export default function GameRoom({
         >
           <PlayerHand
             cards={cardBacks(p)}
-            playerName={p.playerName}
+            playerName={p.botLevel ? `🤖${p.playerName}` : p.playerName}
             position={position}
             dealing={dealing}
             // Side hands squeeze to stay clear of the score boxes and the screen edge

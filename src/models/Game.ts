@@ -1,9 +1,13 @@
+import { BotLevel } from "./Player";
+
 export interface PlayerStateDTO {
     playerId: string;
     playerName: string;
     cardCount: number;
     team: number;
     connected: boolean;
+    botLevel: BotLevel | null; // null for a human
+    standIn: boolean;          // the bot is holding this seat for a human who left
 }
 
 export interface GameStatePayload {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ClientMessage } from "../models/WebSocket";
+import { BotLevel } from "../models/Player";
 import { joinMessage, playCardsMessage, passMessage, rematchMessage } from "../utilities/protocol";
 
 const WS_URL = process.env.REACT_APP_WS_URL as string;
@@ -91,5 +92,8 @@ export function useGameSocket(
         playCards: (cards: string[]) => send(playCardsMessage(cards)),
         pass: () => send(passMessage()),
         rematch: (accept: boolean) => send(rematchMessage(accept)),
+        addBot: (seat: number, level: BotLevel) => send({ type: "add_bot", payload: { seat, level } }),
+        removeBot: (seat: number) => send({ type: "remove_bot", payload: { seat } }),
+        letBotPlay: () => send({ type: "bot_takeover", payload: {} }),
     };
 }
