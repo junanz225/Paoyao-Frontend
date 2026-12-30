@@ -8,9 +8,9 @@ export const TRACKS = [
 ];
 const PAD = 0.5;
 const VOLUME = 0.2;
-const TRACK_KEY = "paoyao-music"; // a track id, or "off"
+const TRACK_KEY = "paoyao-music-choice"; // a track id, or "off"
 
-let choice = TRACKS[0].id;
+let choice = "off"; // players opt in
 try { choice = localStorage.getItem(TRACK_KEY) ?? choice; } catch {}
 
 let wanted = false; // are we at a table?
@@ -74,7 +74,7 @@ export function setMusicWanted(value: boolean) {
     sync();
 }
 
-/** Relaxed -> Lively -> off. Returns the new label, or null when off. */
+/** Off -> Relaxed -> Lively -> off. Returns the new label, or null when off. */
 export function nextTrack(): string | null {
     const next = TRACKS[TRACKS.findIndex(t => t.id === choice) + 1];
     choice = choice === "off" ? TRACKS[0].id : next?.id ?? "off";
